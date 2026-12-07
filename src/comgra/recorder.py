@@ -1230,7 +1230,7 @@ class ComgraRecorder:
             if node_graph_structure_file.exists():
                 try:
                     with open(node_graph_structure_file, 'rb') as f:
-                        existing_version: NodeGraphStructure = pickle.load(f)
+                        existing_version: NodeGraphStructure = utilities.restricted_pickle_load(f)
                     utilities.recursive_equality_check(existing_version, node_graph_structure, [])
                 except AssertionError as e:
                     raise ValueError(
