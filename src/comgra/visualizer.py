@@ -8,7 +8,6 @@ import json
 import math
 import numbers
 from pathlib import Path
-import pickle
 import re
 import threading
 from typing import Dict, List, Optional, Tuple
@@ -164,7 +163,7 @@ class Visualization:
         # For each unique graph structure...
         for ngs_file in (self.path / 'node_graph_structure').iterdir():
             with open(ngs_file, 'rb') as f:
-                ngs: NodeGraphStructure = pickle.load(f)
+                ngs: NodeGraphStructure = utilities.restricted_pickle_load(f)
             assert ngs.node_graph_hash == ngs_file.stem, (ngs.node_graph_hash, ngs_file.name)
             self.ngs_hash_to_ngs[ngs.node_graph_hash] = ngs
             # Create a dash ID for the graph container
@@ -216,7 +215,7 @@ class Visualization:
                 recordings_path_base = self.path / 'trials' / trials_value / 'configurations'
                 training_step_configuration_path = recordings_path_base / f'{training_step_value}.pkl'
                 with open(training_step_configuration_path, 'rb') as f:
-                    tsc: TrainingStepConfiguration = pickle.load(f)
+                    tsc: TrainingStepConfiguration = utilities.restricted_pickle_load(f)
                 assert type_of_execution == 'any_value' or tsc.type_of_execution == type_of_execution, \
                     (tsc.type_of_execution, type_of_execution)
                 # Load the recordings of the training step
@@ -280,7 +279,7 @@ class Visualization:
     @utilities.runtime_analysis_decorator
     def load_pickle(self, recording_file):
         with open(recording_file, 'rb') as f:
-            return pickle.load(f)
+            return utilities.restricted_pickle_load(f)
 
     @utilities.runtime_analysis_decorator
     def load_msgpack(self, recording_file):

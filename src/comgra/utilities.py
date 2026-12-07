@@ -3,6 +3,7 @@ import colorsys
 import copy
 import dataclasses
 import numbers
+import pickle
 from datetime import datetime, timedelta
 import math
 import sys
@@ -164,6 +165,29 @@ def recursive_equality_check(a, b, location_list, compare_instead_of_asserting=F
             recursive_equality_check(v1, v2, location_list + [i])
     elif a != b:
         raise ValueError((location_list, a, b))
+
+class _RestrictedUnpickler(pickle.Unpickler):
+    """
+    Unpickler that only resolves the plain data classes defined in comgra.objects
+    and a few harmless builtin containers. This prevents arbitrary code execution
+    (e.g. via os.system or builtins.eval gadgets) when loading a tampered recording file.
+    """
+    _ALLOWED_BUILTINS = frozenset({'set', 'frozenset', 'list', 'dict', 'tuple', 'str', 'int', 'float', 'bool'})
+
+    def find_class(self, module, name):
+        if module == 'builtins' and name in self._ALLOWED_BUILTINS:
+            return super().find_class(module, name)
+        if module == 'comgra.objects':
+            cls = super().find_class(module, name)
+            if isinstance(cls, type) and dataclasses.is_dataclass(cls) and cls.__module__ == 'comgra.objects':
+                return cls
+        raise pickle.UnpicklingError(f"Forbidden global during unpickling: {module}.{name}")
+
+
+def restricted_pickle_load(f):
+    """Safe replacement for pickle.load() that only allows comgra data classes and basic containers."""
+    return _RestrictedUnpickler(f).load()
+
 
 class PseudoDb:
     def __init__(self, attributes):
